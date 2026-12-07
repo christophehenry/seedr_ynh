@@ -1,0 +1,39 @@
+[Unit]
+Description=Seedr Web-based BitTorrent ratio master
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__APP__
+Group=__APP__
+WorkingDirectory=__INSTALL_DIR__
+
+# Variables d'environnement injectées par YunoHost
+Environment="PATH=__PATH_WITH_NODEJS__"
+Environment="NODE_ENV=production"
+Environment="PORT=__PORT__"
+Environment="HOST=127.0.0.1"
+Environment="BT_PORT=__PORT_BT__"
+
+# Commande de démarrage (exécute le build compilé avec la bonne version de Node)
+ExecStart=/usr/bin/npm run start
+
+# Redémarrage automatique en cas de plantage
+Restart=always
+RestartSec=5
+
+# Journalisation intégrée à systemd / YunoHost
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=__APP__
+
+# Durcissement de la sécurité (Sandboxing systemd)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=__DATA_DIR__ __INSTALL_DIR__/data
+
+[Install]
+WantedBy=multi-user.target

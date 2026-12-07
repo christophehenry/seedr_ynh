@@ -1,0 +1,55 @@
+#!/bin/bash
+
+source /usr/share/yunohost/helpers
+
+#=================================================
+# STOP SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Stopping $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="stop"
+
+#=================================================
+# DOWNLOAD, CHECK AND UNPACK SOURCE
+#=================================================
+ynh_script_progression "Upgrading source files..."
+
+ynh_setup_source --dest_dir="$install_dir" --full_replace
+
+#=================================================
+# RE-LINK DATA DIRECTORY & BUILD
+#=================================================
+ynh_script_progression "Rebuilding $app..."
+
+mkdir -p "$data_dir/data"
+ln -sfn "$data_dir/data" "$install_dir/data"
+
+chown -R "$app:www-data" "$install_dir"
+chown -R "$app:$app" "$data_dir"
+
+pushd "$install_dir"
+    ynh_exec_as_app npm ci
+    ynh_exec_as_app npm run build
+popd
+
+#=================================================
+# UPDATE SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Upgrading system configurations related to $app..."
+
+ynh_config_add_nginx
+ynh_config_add_systemd
+
+yunohost service add "$app" --description="Web-based BitTorrent ratio master" --log="/var/log/$app/$app.log"
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="start"
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+ynh_script_progression "Upgrade of $app completed"

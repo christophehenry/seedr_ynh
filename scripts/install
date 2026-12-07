@@ -1,0 +1,60 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+source /usr/share/yunohost/helpers
+
+#=================================================
+# DOWNLOAD, CHECK AND UNPACK SOURCE
+#=================================================
+ynh_script_progression "Setting up source files..."
+
+ynh_setup_source --dest_dir="$data_dir/app"
+
+#=================================================
+# APP INITIAL CONFIGURATION
+#=================================================
+ynh_script_progression "Adding $app's configuration files..."
+
+# Lien symbolique du dossier de données persistantes vers le dossier de l'application
+mkdir -p "$data_dir/data"
+chown -R "$app:www-data" "$data_dir/app"
+chown -R "$app:$app" "$data_dir"
+
+#=================================================
+# BUILD APPLICATION
+#=================================================
+ynh_script_progression "Building $app..."
+
+pushd "$data_dir/app"
+    ynh_exec_as_app npm ci --ignore-scripts
+    ynh_exec_as_app npm run build
+popd
+
+#=================================================
+# SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Adding system configurations related to $app..."
+
+# Configuration Nginx (reverse-proxy)
+ynh_config_add_nginx
+
+# Service systemd
+ynh_config_add_systemd
+
+# Déclaration du service dans l'interface d'administration YunoHost
+yunohost service add "$app" --description="Web-based BitTorrent ratio master" --log="/var/log/$app/$app.log"
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="start"
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+ynh_script_progression "Installation of $app completed"

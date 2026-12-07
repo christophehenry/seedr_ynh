@@ -1,0 +1,24 @@
+#!/bin/bash
+
+source /usr/share/yunohost/helpers
+
+#=================================================
+# REMOVE SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Removing system configurations related to $app..."
+
+# Suppression du service dans l'admin YunoHost (arrête aussi le service)
+if ynh_hide_warnings yunohost service status "$app" >/dev/null; then
+    yunohost service remove "$app"
+fi
+
+# Suppression du fichier systemd
+ynh_config_remove_systemd
+
+# Suppression de la configuration Nginx
+ynh_config_remove_nginx
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+ynh_script_progression "Removal of $app completed"
